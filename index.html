@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Cancionero del Ministerio de Música. Funciona sin internet.">
 <title>Cancionero</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--fondo:#F7F3EA;--tarjeta:#FFFFFF;--borde:#E4DCCB;--texto:#25292C;--suave:#6B6F5E;--verde:#2F5D4A;--verde-claro:#E3EDE7;--acorde:#B4532A;--sombra:0 1px 3px rgba(40,40,20,.08);--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 [data-theme="oscuro"]{--fondo:#14171A;--tarjeta:#1D2226;--borde:#2E363C;--texto:#E9E6DD;--suave:#9AA39B;--verde:#8CC7AE;--verde-claro:#213129;--acorde:#E8A07A;--sombra:0 1px 3px rgba(0,0,0,.4)}
@@ -625,6 +630,12 @@ $$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m){ m.clas
 })();
 cargar();
 renderAll();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => reg.update());
+  }
 </script>
 </body>
 </html>
