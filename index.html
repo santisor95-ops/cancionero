@@ -213,14 +213,79 @@ const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const KEY='cancionero_store_v1';
 
 /* ===== datos ===== */
-let S=null;
-function cargar(){
-  try{S=JSON.parse(localStorage.getItem(KEY));}catch(e){S=null;}
-  if(!S||!S.songs){S=JSON.parse($('#store').textContent);}
-  S.mixes=S.mixes||[];
+let S = null;
+let BASE_SONGS = null;
+
+function cargar() {
+  const base = JSON.parse($('#store').textContent);
+  BASE_SONGS = base.songs;
+
+  // Siempre parte del catálogo nuevo de index.html (GitHub)
+  S = JSON.parse(JSON.stringify(base));
+  S.mixes = S.mixes || [];
+
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY));
+    if (!raw) return;
+
+    // Conserva tus mixes siempre
+    if (Array.isArray(raw.mixes)) S.mixes = raw.mixes;
+
+    // Solo aplica cambios locales (no reemplaza el catálogo base)
+    if (raw.v === 2) {
+      const borrados = new Set(raw.deleted || []);
+      const extra = raw.extra || {};
+
+      if (Array.isArray(S.songs)) {
+        S.songs = S.songs.filter(c => !borrados.has(c.id));
+        const ids = new Map(S.songs.map((c, i) => [c.id, i]));
+        Object.values(extra).forEach(c => {
+          if (ids.has(c.id)) S.songs[ids.get(c.id)] = c;
+          else S.songs.push(c);
+        });
+      } else {
+        borrados.forEach(id => { delete S.songs[id]; });
+        Object.assign(S.songs, extra);
+      }
+    }
+  } catch (e) {
+    // Si hay datos viejos corruptos, ignora y usa la base nueva
+  }
 }
-function guardar(){
-  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('No se pudo guardar en este navegador');}
+
+function guardar() {
+  try {
+    const baseMap = Array.isArray(BASE_SONGS)
+      ? Object.fromEntries(BASE_SONGS.map(c => [c.id, c]))
+      : BASE_SONGS;
+    const currMap = Array.isArray(S.songs)
+      ? Object.fromEntries(S.songs.map(c => [c.id, c]))
+      : S.songs;
+
+    const extra = {};
+    const deleted = [];
+
+    // Guarda únicamente cantos nuevos o editados localmente
+    Object.keys(currMap).forEach(id => {
+      if (!baseMap[id] || JSON.stringify(currMap[id]) !== JSON.stringify(baseMap[id])) {
+        extra[id] = currMap[id];
+      }
+    });
+
+    // Guarda únicamente los IDs que borraste localmente
+    Object.keys(baseMap).forEach(id => {
+      if (!currMap[id]) deleted.push(id);
+    });
+
+    localStorage.setItem(KEY, JSON.stringify({
+      v: 2,
+      mixes: S.mixes || [],
+      extra,
+      deleted
+    }));
+  } catch (e) {
+    toast('No se pudo guardar en este navegador');
+  }
 }
 
 /* ===== acordes: cifrado americano y latino ===== */
